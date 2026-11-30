@@ -1042,10 +1042,15 @@ const LAW = (()=>{
   }
   return {html, exact};
 })();
+const BOE_EXTRA={"Ley 39/2015":"BOE-A-2015-10565","Ley 40/2015":"BOE-A-2015-10566","Ley 6/1984":"BOE-A-1984-19762","Ley 8/1991":"BOE-A-1991-20736","Ley 2/1995":"BOE-A-1995-10633","Ley 3/2003":"BOE-A-2003-9510","Ley 1/2004":"BOE-A-2004-19794","LO 3/1980":"BOE-A-1980-8648","Ley 7/1985":"BOE-A-1985-5392","LO 7/1981":"BOE-A-1982-634","Ley 50/1997":"BOE-A-1997-25336","Ley 9/2017":"BOE-A-2017-12902","Ley 38/2003":"BOE-A-2003-20977","Ley 29/1998":"BOE-A-1998-16718","Ley 33/2003":"BOE-A-2003-20254"};
+function lawKey(t){ const m=String(t||"").match(/\b(Ley Orgánica|LO|Ley)\s+(\d+\/\d{4})/i); return m ? (/^l(ey )?o/i.test(m[1])&&!/^ley$/i.test(m[1])?"LO ":"Ley ")+m[2] : ""; }
+const BOE_IDS=(()=>{ const o=Object.assign({},BOE_EXTRA); CLAUDE_DATA.forEach(L=>{ const k=lawKey(L.law)||lawKey(L.g); if(k&&L.boe) o[k]=L.boe; }); return o; })();
+function boeUrl(id,art){ const m=String(art||"").match(/(\d+)(?:\s*(bis|ter))?/i); return "https://www.boe.es/buscar/act.php?id="+id+(m&&/art/i.test(art)?"#a"+m[1]+(m[2]?m[2].toLowerCase():""):""); }
+function boeFoot(id,art){ return '<div class="law-foot"><a href="'+esc(boeUrl(id,art))+'" target="_blank" rel="noopener">'+(/art/i.test(art||"")?"Ver el artículo en el BOE":"Ver la ley en el BOE")+'</a></div>'; }
 function srcBlock(q){
   const S=q.src, wrap=document.createElement("div");
   const art=S.art.replace(/^Art\./,"art.");
-  wrap.innerHTML='<div class="law"><div class="law-head">Lo regula el <strong>'+esc(art)+'</strong> de la '+esc(S.law)+':</div><blockquote>'+esc(S.quote)+'</blockquote><div class="law-foot"><a href="https://www.boe.es/buscar/act.php?id='+esc(S.boe)+'" target="_blank" rel="noopener">Ver la ley en el BOE</a></div></div>';
+  wrap.innerHTML='<div class="law"><div class="law-head">Lo regula el <strong>'+esc(art)+'</strong> de la '+esc(S.law)+':</div><blockquote>'+esc(S.quote)+'</blockquote>'+boeFoot(S.boe,S.art)+'</div>';
   return wrap;
 }
 function explBlock(q){
@@ -1060,7 +1065,7 @@ function explBlock(q){
     const L=CLAUDE_DATA.find(L=>[q.group+" "+q.tag,q.tag,q.group].some(x=>norm0(L.g)===norm0(x)));
     if(!lawName && L) lawName=L.law;
     const art=head.replace(/^Arts?(?:[íi]culos?|\.)?\s*/i, m=>/s/i.test(m.trim().replace(/\.$/,"").slice(-1))?"arts. ":"art. ");
-    wrap.innerHTML='<div class="law"><div class="law-head">Lo regula el <strong>'+esc(art)+'</strong>'+law(lawName)+':</div><blockquote>'+esc(mq[2])+'</blockquote>'+(L?'<div class="law-foot"><a href="https://www.boe.es/buscar/act.php?id='+esc(L.boe)+'" target="_blank" rel="noopener">Ver la ley en el BOE</a></div>':'')+'</div>';
+    wrap.innerHTML='<div class="law"><div class="law-head">Lo regula el <strong>'+esc(art)+'</strong>'+law(lawName)+':</div><blockquote>'+esc(mq[2])+'</blockquote>'+((L&&L.boe)||BOE_IDS[lawKey(lawName)]?boeFoot((L&&L.boe)||BOE_IDS[lawKey(lawName)],head):'')+'</div>';
     return wrap;
   }
   // Forma "Art. X CE" (Constitución): texto oficial del artículo
@@ -1070,7 +1075,8 @@ function explBlock(q){
     const h=LAW.exact(q,lab);
     if(h){ wrap.innerHTML=h; return wrap; }
   }
-  wrap.innerHTML='<div class="law"><div class="law-head">Referencia: <strong>'+esc(E)+'</strong></div></div>';
+  const rid=BOE_IDS[lawKey(E)], ra=(E.match(/Art(?:[íi]culo|\.)?\s*\d+[^\s:]*/i)||[""])[0];
+  wrap.innerHTML='<div class="law"><div class="law-head">Referencia: <strong>'+esc(E)+'</strong></div>'+(rid?boeFoot(rid,ra):'')+'</div>';
   return wrap;
 }
 function norm0(s){ return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim(); }
