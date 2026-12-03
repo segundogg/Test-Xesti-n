@@ -158,6 +158,14 @@ select{width:100%;border:1px solid var(--line);border-radius:8px;background:var(
 .law mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 2px;box-shadow:inset 0 -2px 0 var(--accent)}
 .law-foot{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;font-size:.88rem}
 .law-foot a{color:var(--accent);font-weight:600}
+.esq-btn{font:inherit;font-size:.88rem;font-weight:600;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.esq-ov{position:fixed;inset:0;z-index:1000;background:#0e1320;display:flex;flex-direction:column}
+.esq-bar{display:flex;align-items:center;gap:8px;padding:10px 12px;color:#fff;font-size:.9rem;flex-wrap:wrap}
+.esq-bar .t{flex:1 1 160px;font-weight:600;min-width:0}
+.esq-bar button{font:inherit;font-size:.85rem;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:6px 10px;cursor:pointer;min-height:36px}
+.esq-bar button:disabled{opacity:.35}
+.esq-sc{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom;background:#fff}
+.esq-sc img{display:block;width:100%;height:auto;max-width:none}
 .law-alt{font-size:.88rem;padding:0}
 .law-note{font-size:.78rem;color:var(--muted)}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
@@ -1081,16 +1089,50 @@ function explBlock(q){
 }
 function norm0(s){ return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim(); }
 function lawBlock(q){
-  if(q.src) return srcBlock(q);
-  if(q.expl) return explBlock(q);
-  const wrap=document.createElement("div"); wrap.innerHTML=LAW.html(q,0);
-  wrap.addEventListener("click",e=>{ const b=e.target.closest(".law-alt"); if(!b) return; wrap.innerHTML=LAW.html(q,+b.dataset.pick); });
-  return wrap;
+  let el;
+  if(q.src) el=srcBlock(q);
+  else if(q.expl) el=explBlock(q);
+  else { el=document.createElement("div"); el.innerHTML=LAW.html(q,0);
+    el.addEventListener("click",e=>{ const b=e.target.closest(".law-alt"); if(!b) return; el.innerHTML=LAW.html(q,+b.dataset.pick); addEsq(el); }); }
+  addEsq(el);
+  el.addEventListener("click",e=>{ const b=e.target.closest(".esq-btn"); if(b) openEsq(b.dataset.doc,+b.dataset.page); });
+  return el;
+}
+/* ---------- Esquemas (esquemas.js, opcional) ---------- */
+function addEsq(el){
+  try{
+    const E=window.ESQ; if(!E||!el) return;
+    const a=el.querySelector('a[href*="boe.es/buscar/act.php"]'); if(!a) return;
+    const id=(a.href.match(/id=([^#&]+)/)||[])[1], art=(a.href.match(/#a(\d+)/)||[])[1];
+    const hits=id&&art&&E.map[id]&&E.map[id][art]; if(!hits||!hits.length) return;
+    const foot=a.closest(".law-foot")||a.parentNode;
+    foot.querySelectorAll(".esq-btn").forEach(b=>b.remove());
+    hits.forEach(([doc,page])=>{ const D=E.docs[doc]; if(!D) return;
+      const b=document.createElement("button"); b.type="button"; b.className="esq-btn"; b.dataset.doc=doc; b.dataset.page=page;
+      b.textContent="Ver esquema · "+D.short+(D.pages.length>1?" (pág. "+page+")":""); foot.appendChild(b); });
+  }catch(e){}
+}
+function openEsq(doc,page){
+  const E=window.ESQ, D=E&&E.docs[doc]; if(!D) return;
+  let p=Math.max(1,Math.min(page||1,D.pages.length)), z=window.innerWidth<700?2.2:1;
+  const ov=document.createElement("div"); ov.className="esq-ov"; ov.setAttribute("role","dialog"); ov.setAttribute("aria-label",D.title);
+  ov.innerHTML='<div class="esq-bar"><span class="t"></span><button type="button" data-a="prev" aria-label="Página anterior">‹</button><span class="n"></span><button type="button" data-a="next" aria-label="Página siguiente">›</button><button type="button" data-a="zoom">Ampliar</button><button type="button" data-a="close">Cerrar</button></div><div class="esq-sc"><img alt=""></div>';
+  const img=ov.querySelector("img"), sc=ov.querySelector(".esq-sc");
+  const draw=()=>{ img.src=D.pages[p-1]; img.alt=D.title+", página "+p; img.style.width=(z*100)+"%";
+    ov.querySelector(".t").textContent="Esquema · "+D.short; ov.querySelector(".n").textContent=p+" / "+D.pages.length;
+    ov.querySelector('[data-a="prev"]').disabled=p<=1; ov.querySelector('[data-a="next"]').disabled=p>=D.pages.length;
+    ov.querySelector('[data-a="zoom"]').textContent=z>1?"Ver entero":"Ampliar"; };
+  const close=()=>{ ov.remove(); document.removeEventListener("keydown",key); };
+  const key=e=>{ if(e.key==="Escape") close(); if(e.key==="ArrowLeft"&&p>1){p--;draw();} if(e.key==="ArrowRight"&&p<D.pages.length){p++;draw();} };
+  ov.addEventListener("click",e=>{ const a=e.target.closest("[data-a]"); if(!a) return; const k=a.dataset.a;
+    if(k==="close") close(); else if(k==="prev"&&p>1){p--;sc.scrollTo(0,0);draw();} else if(k==="next"&&p<D.pages.length){p++;sc.scrollTo(0,0);draw();} else if(k==="zoom"){ z=z>1?1:2.2; draw(); } });
+  document.addEventListener("keydown",key); document.body.appendChild(ov); draw(); ov.querySelector('[data-a="close"]').focus();
 }
 
 migrate();
 renderHome(); show("home");
 </script>
+<script src="esquemas.js" async></script>
 
 </body>
 </html>
