@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1c5aa6">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Test Gestión">
 <title>Test Oposición Gestión</title>
 <meta name="claude:search" content="Aplicación de test para preparar la oposición al Cuerpo de Gestión del Principado de Asturias. Se eligen bloques y leyes, se responde a preguntas tipo test con penalización por error y cada respuesta muestra el artículo, el enlace al BOE y el esquema correspondiente. Incluye estadísticas y evolución.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1150,5 +1156,6 @@ renderHome(); show("home");
 </script>
 
 
+<script>if("serviceWorker" in navigator && /github\.io$/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>
